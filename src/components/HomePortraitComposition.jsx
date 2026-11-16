@@ -53,6 +53,17 @@ export default function HomePortraitComposition({
             <filter id="hpShapeShadow" x="-12%" y="-12%" width="124%" height="124%">
               <feDropShadow dx="0" dy="20" stdDeviation="28" floodColor="#270707" floodOpacity="0.28" />
             </filter>
+            {/* Exact SVG clipPath matching the organic background shape */}
+            <clipPath id="homeProfileClip" clipPathUnits="objectBoundingBox">
+              <path d="M 0.35833 0.05429 C 0.57500 0.01714, 0.82500 0.09286, 0.89167 0.25429 C 0.95833 0.41429, 0.98333 0.59286, 0.88333 0.76429 C 0.78333 0.93571, 0.56333 0.98286, 0.35833 0.95429 C 0.17000 0.92571, 0.06333 0.77857, 0.04667 0.60286 C 0.03000 0.42571, 0.12000 0.25000, 0.22500 0.13571 C 0.27500 0.07857, 0.30833 0.06429, 0.35833 0.05429 Z" />
+            </clipPath>
+            {/* SVG Mask fallback for universal browser compatibility */}
+            <mask id="homeProfileMask" maskContentUnits="objectBoundingBox">
+              <path
+                d="M 0.35833 0.05429 C 0.57500 0.01714, 0.82500 0.09286, 0.89167 0.25429 C 0.95833 0.41429, 0.98333 0.59286, 0.88333 0.76429 C 0.78333 0.93571, 0.56333 0.98286, 0.35833 0.95429 C 0.17000 0.92571, 0.06333 0.77857, 0.04667 0.60286 C 0.03000 0.42571, 0.12000 0.25000, 0.22500 0.13571 C 0.27500 0.07857, 0.30833 0.06429, 0.35833 0.05429 Z"
+                fill="#ffffff"
+              />
+            </mask>
           </defs>
           <path
             d="M 215,38 
@@ -160,18 +171,20 @@ export default function HomePortraitComposition({
         </svg>
       </div>
 
-      {/* 3. Foreground photographer portrait (Transparent Cutout or Harmonious Framed Portrait) */}
+      {/* 3. Foreground photographer portrait clipped to the exact organic background shape */}
       <div className={`composition-portrait-wrap photo-ring ${isCutout ? "is-cutout-portrait" : "is-photo-portrait"}`}>
-        <img
-          src={portraitSrc}
-          alt={`${profile.name || "Arjun Murali"}, commercial photographer and visual editor`}
-          className="portrait-cutout-img"
-          loading="eager"
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = "/images/profile/arjun-home-cutout.png";
-          }}
-        />
+        <div className="portrait-clip-frame">
+          <img
+            src={portraitSrc}
+            alt={`${profile.name || "Arjun Murali"}, commercial photographer and visual editor`}
+            className="portrait-cutout-img"
+            loading="eager"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = "/images/profile/arjun-home-cutout.png";
+            }}
+          />
+        </div>
       </div>
 
       {/* 4. Handwritten signature */}

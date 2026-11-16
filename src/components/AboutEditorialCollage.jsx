@@ -36,7 +36,8 @@ export default function AboutEditorialCollage({
 
   const isCutout =
     mainPortrait.toLowerCase().includes("cutout") ||
-    (mainPortrait.toLowerCase().endsWith(".png") && !mainPortrait.toLowerCase().includes("portrait") && !mainPortrait.toLowerCase().includes("arjun-about"));
+    mainPortrait.toLowerCase().endsWith(".webp") ||
+    (mainPortrait.toLowerCase().endsWith(".png") && !mainPortrait.toLowerCase().includes("portrait-alt"));
 
   return (
     <div
@@ -59,6 +60,17 @@ export default function AboutEditorialCollage({
             <filter id="aboutShapeShadow" x="-10%" y="-10%" width="120%" height="120%">
               <feDropShadow dx="0" dy="16" stdDeviation="22" floodColor="#270707" floodOpacity="0.22" />
             </filter>
+            {/* Exact SVG clipPath matching the About background decorative shape */}
+            <clipPath id="aboutProfileClip" clipPathUnits="objectBoundingBox">
+              <path d="M 0.33333 0.04688 C 0.57407 0.01562, 0.81481 0.07812, 0.88889 0.25000 C 0.96296 0.42188, 0.99074 0.60938, 0.88889 0.78125 C 0.78704 0.95312, 0.53704 0.98438, 0.33333 0.95312 C 0.12963 0.92188, 0.03704 0.76562, 0.02778 0.57812 C 0.01852 0.39062, 0.09259 0.23438, 0.20370 0.12500 C 0.25000 0.07812, 0.28704 0.06250, 0.33333 0.04688 Z" />
+            </clipPath>
+            {/* SVG Mask fallback for universal browser compatibility */}
+            <mask id="aboutProfileMask" maskContentUnits="objectBoundingBox">
+              <path
+                d="M 0.33333 0.04688 C 0.57407 0.01562, 0.81481 0.07812, 0.88889 0.25000 C 0.96296 0.42188, 0.99074 0.60938, 0.88889 0.78125 C 0.78704 0.95312, 0.53704 0.98438, 0.33333 0.95312 C 0.12963 0.92188, 0.03704 0.76562, 0.02778 0.57812 C 0.01852 0.39062, 0.09259 0.23438, 0.20370 0.12500 C 0.25000 0.07812, 0.28704 0.06250, 0.33333 0.04688 Z"
+                fill="#ffffff"
+              />
+            </mask>
           </defs>
           <path
             d="M 180,30 
@@ -87,21 +99,23 @@ export default function AboutEditorialCollage({
         </div>
       </div>
 
-      {/* 3. Main Prominent Portrait (Transparent Cutout or Harmonious Framed Photograph) */}
+      {/* 3. Main Prominent Portrait (Clipped to the exact organic background shape) */}
       <div
         className={`collage-main-portrait-wrap ${isCutout ? "is-cutout-portrait" : "is-photo-portrait"}`}
         data-cursor="brand"
       >
-        <img
-          src={mainPortrait}
-          alt={`${profile.name || "Arjun Murali"}, photographer`}
-          className="collage-main-portrait-img"
-          loading="eager"
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = "/images/profile/arjun-about-portrait.png";
-          }}
-        />
+        <div className="collage-portrait-clip-frame">
+          <img
+            src={mainPortrait}
+            alt={`${profile.name || "Arjun Murali"}, photographer`}
+            className="collage-main-portrait-img"
+            loading="eager"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = "/images/profile/arjun-about-portrait.png";
+            }}
+          />
+        </div>
         {/* Lens focal reticle sketch over shoulder */}
         <svg
           viewBox="0 0 80 80"
