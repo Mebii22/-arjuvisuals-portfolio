@@ -26,6 +26,11 @@ export default function HomePortraitComposition({
   const signatureText = profile.signatureText || profile.name || "Arjun Murali";
   const showSignature = profile.showSignature !== false;
 
+  const isCutout =
+    portraitSrc.toLowerCase().includes("cutout") ||
+    portraitSrc.toLowerCase().endsWith(".webp") ||
+    (portraitSrc.toLowerCase().endsWith(".png") && !portraitSrc.toLowerCase().includes("portrait-alt"));
+
   return (
     <div
       className={`home-portrait-composition hero-b-photo ${className}`}
@@ -155,13 +160,17 @@ export default function HomePortraitComposition({
         </svg>
       </div>
 
-      {/* 3. Foreground transparent photographer portrait cutout */}
-      <div className="composition-portrait-wrap photo-ring">
+      {/* 3. Foreground photographer portrait (Transparent Cutout or Harmonious Framed Portrait) */}
+      <div className={`composition-portrait-wrap photo-ring ${isCutout ? "is-cutout-portrait" : "is-photo-portrait"}`}>
         <img
           src={portraitSrc}
           alt={`${profile.name || "Arjun Murali"}, commercial photographer and visual editor`}
           className="portrait-cutout-img"
           loading="eager"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/images/profile/arjun-home-cutout.png";
+          }}
         />
       </div>
 

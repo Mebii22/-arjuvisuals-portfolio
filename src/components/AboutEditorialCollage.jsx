@@ -34,6 +34,10 @@ export default function AboutEditorialCollage({
     images.profile.aboutPolaroid ||
     "/images/profile/arjun-portrait-alt.jpg";
 
+  const isCutout =
+    mainPortrait.toLowerCase().includes("cutout") ||
+    (mainPortrait.toLowerCase().endsWith(".png") && !mainPortrait.toLowerCase().includes("portrait") && !mainPortrait.toLowerCase().includes("arjun-about"));
+
   return (
     <div
       className={`about-editorial-collage ${className}`}
@@ -83,13 +87,20 @@ export default function AboutEditorialCollage({
         </div>
       </div>
 
-      {/* 3. Main Prominent Portrait (Transparent Cutout or Photograph) */}
-      <div className="collage-main-portrait-wrap" data-cursor="brand">
+      {/* 3. Main Prominent Portrait (Transparent Cutout or Harmonious Framed Photograph) */}
+      <div
+        className={`collage-main-portrait-wrap ${isCutout ? "is-cutout-portrait" : "is-photo-portrait"}`}
+        data-cursor="brand"
+      >
         <img
           src={mainPortrait}
           alt={`${profile.name || "Arjun Murali"}, photographer`}
           className="collage-main-portrait-img"
           loading="eager"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/images/profile/arjun-about-portrait.png";
+          }}
         />
         {/* Lens focal reticle sketch over shoulder */}
         <svg

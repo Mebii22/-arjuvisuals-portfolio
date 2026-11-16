@@ -13,10 +13,15 @@ function flatten(projects) {
 
   published.forEach((p) => {
     const isVideo = p.type === "videography";
+    const defaultCover = isVideo
+      ? "/images/projects/travel-photography/cover.jpg"
+      : "/images/projects/wedding-photography/cover.jpg";
+
     if (isVideo) {
+      const src = p.cover || p.thumbnail || p.coverImage || defaultCover;
       videoTiles.push({
         id: `video-${p.id || p.slug}`,
-        src: p.cover || p.thumbnail || p.coverImage || "/images/projects/travel-photography/cover.jpg",
+        src,
         title: p.title,
         slug: p.slug,
         type: "videography",
@@ -31,13 +36,20 @@ function flatten(projects) {
     }
 
     // Photography project: support both object { image, location, caption } and string URLs
-    const coverSrc = p.cover || p.coverImage || p.thumbnail || "";
     const rawGallery = Array.isArray(p.gallery) ? p.gallery : [];
+    let coverSrc = p.cover || p.coverImage || p.thumbnail || "";
+    if (!coverSrc && rawGallery.length > 0) {
+      const first = rawGallery[0];
+      coverSrc = typeof first === "string" ? first : (first && (first.image || first.src)) || "";
+    }
+    if (!coverSrc) {
+      coverSrc = defaultCover;
+    }
 
     // Add cover frame first
     if (coverSrc) {
       photoTiles.push({
-        id: `${p.id || p.slug}-cover`,
+        id: `photo-${p.id || p.slug}-cover`,
         src: coverSrc,
         title: p.title,
         slug: p.slug,
@@ -59,7 +71,7 @@ function flatten(projects) {
       const cap = (typeof item === "object" && item.caption) ? item.caption : "";
 
       photoTiles.push({
-        id: `${p.id || p.slug}-${i}-${String(src).slice(-16)}`,
+        id: `photo-${p.id || p.slug}-${i}-${String(src).slice(-16).replace(/[^\w-]/g, "")}`,
         src,
         title: p.title,
         slug: p.slug,
@@ -241,25 +253,34 @@ export default function InteractiveGallery({
       </LayoutGroup>
 
       {/* Masonry / Grid */}
-      <motion.div className="ig-masonry" layout>
-        <AnimatePresence mode="popLayout">
+      <div className="ig-masonry">
+        <AnimatePresence>
           {tiles.map((t, i) => {
             const isVideo = t.type === "videography";
             return (
               <motion.button
-                layout
                 key={t.id}
                 type="button"
                 className={`ig-tile ${isVideo ? "is-video" : ""} ${t.featured ? "is-feature" : ""} ${i % 7 === 3 ? "is-tall" : ""}`}
                 data-cursor={isVideo ? "project" : "photo"}
                 onClick={() => handleTileClick(t)}
-                initial={{ opacity: 0, y: 18 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.45, delay: Math.min(i * 0.03, 0.24) }}
+                transition={{ duration: 0.35, delay: Math.min(i * 0.02, 0.2) }}
                 aria-label={isVideo ? `Watch film ${t.title}` : `Open photo ${t.title}`}
               >
-                <img src={t.src} alt={`${t.title} — ${t.category}`} loading="lazy" />
+                <img
+                  src={t.src}
+                  alt={`${t.title} — ${t.category}`}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = isVideo
+                      ? "/images/projects/travel-photography/cover.jpg"
+                      : "/images/projects/wedding-photography/cover.jpg";
+                  }}
+                />
 
                 {isVideo && (
                   <>
@@ -285,7 +306,7 @@ export default function InteractiveGallery({
             );
           })}
         </AnimatePresence>
-      </motion.div>
+      </div>
 
       {!tiles.length ? (
         <div className="empty-state">

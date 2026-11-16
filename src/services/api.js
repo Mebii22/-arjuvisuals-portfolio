@@ -33,7 +33,7 @@ export async function apiRequest(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  // 20-second timeout safety to ensure fetch never hangs indefinitely in production
+  // 35-second timeout safety to allow Render free tier wakeups without hanging indefinitely
   let timeoutId;
   let signal = options.signal;
   if (!signal && typeof AbortController !== "undefined") {
@@ -41,7 +41,7 @@ export async function apiRequest(path, options = {}) {
     signal = controller.signal;
     timeoutId = setTimeout(() => {
       controller.abort();
-    }, options.timeout || 20000);
+    }, options.timeout || 35000);
   }
 
   let res;

@@ -15,10 +15,22 @@ import HomePortraitComposition from "../components/HomePortraitComposition";
 
 export default function Home() {
   const { profile } = useProfile();
-  const [projects, setProjects] = useState([]);
+  // Hydrate immediately from cache or defaults so visitor never sees an empty screen
+  const [projects, setProjects] = useState(() => projectService.getCached());
 
   useEffect(() => {
-    projectService.list().then(setProjects).catch(() => setProjects([]));
+    let mounted = true;
+    projectService
+      .list()
+      .then((list) => {
+        if (mounted && Array.isArray(list) && list.length > 0) {
+          setProjects(list);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Dynamically derive category spots from published projects (photography and videography)
@@ -28,10 +40,14 @@ export default function Home() {
       const pType = p.type || "photography";
       if (!p.category || p.status !== "published") return;
       if (!map.has(p.category) || p.featured) {
+        const fallbackImg = pType === "videography"
+          ? "/images/projects/travel-photography/cover.jpg"
+          : "/images/projects/wedding-photography/cover.jpg";
+        const rawCover = p.cover || p.thumbnail || p.coverImage || (p.gallery?.[0]?.image) || fallbackImg;
         map.set(p.category, {
           cat: p.category,
           label: p.category.replace(/ (Photography|Videography|Videos?|Films?)$/i, ""),
-          img: p.cover || p.thumbnail || p.coverImage || "",
+          img: rawCover,
           slug: p.slug,
           type: pType,
         });
@@ -130,7 +146,17 @@ export default function Home() {
                 className="spot-card"
                 data-cursor="project"
               >
-                <img src={s.img} alt={s.label} />
+                <img
+                  src={s.img}
+                  alt={s.label}
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = s.type === "videography"
+                      ? "/images/projects/travel-photography/cover.jpg"
+                      : "/images/projects/wedding-photography/cover.jpg";
+                  }}
+                />
                 <span>
                   <b>{s.label}</b>
                   <em>View set →</em>

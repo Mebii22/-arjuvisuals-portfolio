@@ -250,51 +250,6 @@ export const mapBackendToFrontend = (b) => {
   const id = b._id || b.id;
   const isVideo = b.type === "videography" || b.category === "videography";
   const type = isVideo ? "videography" : "photography";
-  const cover = b.cover || b.coverImage || b.thumbnail || "";
-  const thumbnail = b.thumbnail || cover;
-
-  // Stills / gallery with individual item metadata support
-  const rawGallery = Array.isArray(b.gallery) && b.gallery.length > 0
-    ? b.gallery
-    : (Array.isArray(b.images) && b.images.length > 0
-      ? b.images
-      : (Array.isArray(b.videoStills) && b.videoStills.length > 0 ? b.videoStills : []));
-
-  const photoLocations = b.photoLocations || {};
-  const gallery = rawGallery.map((item) => {
-    if (!item) return null;
-    if (typeof item === "string") {
-      return {
-        image: item,
-        location: photoLocations[item] || b.location || "",
-        caption: "",
-      };
-    }
-    return {
-      image: item.image || item.src || item.url || "",
-      location: item.location !== undefined ? item.location : (photoLocations[item.image || item.src] || b.location || ""),
-      caption: item.caption || item.alt || "",
-    };
-  }).filter(Boolean);
-
-  const rawStills = Array.isArray(b.videoStills) && b.videoStills.length > 0
-    ? b.videoStills
-    : gallery;
-  const videoStills = rawStills.map((item) => {
-    if (!item) return null;
-    if (typeof item === "string") {
-      return {
-        image: item,
-        location: photoLocations[item] || b.location || "",
-        caption: "",
-      };
-    }
-    return {
-      image: item.image || item.src || item.url || "",
-      location: item.location !== undefined ? item.location : (photoLocations[item.image || item.src] || b.location || ""),
-      caption: item.caption || item.alt || "",
-    };
-  }).filter(Boolean);
 
   // Determine display category from subCategory, legacy map, title or default
   const slugKey = b.slug || (b.title ? projectService.slugify(b.title) : id);
@@ -325,6 +280,78 @@ export const mapBackendToFrontend = (b) => {
     else rawCat = isVideo ? "Cinematic Films" : "Wedding Photography";
   }
   const category = rawCat;
+
+  // Stills / gallery with individual item metadata support
+  const rawGallery = Array.isArray(b.gallery) && b.gallery.length > 0
+    ? b.gallery
+    : (Array.isArray(b.images) && b.images.length > 0
+      ? b.images
+      : (Array.isArray(b.videoStills) && b.videoStills.length > 0 ? b.videoStills : []));
+
+  const photoLocations = b.photoLocations || {};
+  let gallery = rawGallery.map((item) => {
+    if (!item) return null;
+    if (typeof item === "string") {
+      return {
+        image: item,
+        location: photoLocations[item] || b.location || "",
+        caption: "",
+      };
+    }
+    return {
+      image: item.image || item.src || item.url || "",
+      location: item.location !== undefined ? item.location : (photoLocations[item.image || item.src] || b.location || ""),
+      caption: item.caption || item.alt || "",
+    };
+  }).filter((item) => item && Boolean(item.image));
+
+  // If gallery is empty on a known project, gracefully fallback to default project gallery
+  if (gallery.length === 0) {
+    const defProj = defaultProjects.find((dp) => dp.slug === slugKey || dp.id === id);
+    if (defProj && Array.isArray(defProj.gallery) && defProj.gallery.length > 0) {
+      gallery = defProj.gallery.map((item) => {
+        if (typeof item === "string") return { image: item, location: defProj.location || "", caption: "" };
+        return { image: item.image || item.src || "", location: item.location || defProj.location || "", caption: item.caption || "" };
+      }).filter((item) => item && Boolean(item.image));
+    }
+  }
+
+  // Cover image with robust fallbacks: explicitly defined cover -> first gallery image -> default project cover -> fallback asset
+  let cover = String(b.cover || b.coverImage || b.thumbnail || "").trim();
+  if (!cover && gallery.length > 0) {
+    cover = gallery[0].image || "";
+  }
+  if (!cover) {
+    const defProj = defaultProjects.find((dp) => dp.slug === slugKey || dp.id === id);
+    if (defProj) {
+      cover = defProj.cover || defProj.thumbnail || defProj.coverImage || "";
+    }
+  }
+  if (!cover) {
+    cover = isVideo
+      ? "/images/projects/travel-photography/cover.jpg"
+      : "/images/projects/wedding-photography/cover.jpg";
+  }
+  const thumbnail = String(b.thumbnail || cover).trim();
+
+  const rawStills = Array.isArray(b.videoStills) && b.videoStills.length > 0
+    ? b.videoStills
+    : gallery;
+  const videoStills = rawStills.map((item) => {
+    if (!item) return null;
+    if (typeof item === "string") {
+      return {
+        image: item,
+        location: photoLocations[item] || b.location || "",
+        caption: "",
+      };
+    }
+    return {
+      image: item.image || item.src || item.url || "",
+      location: item.location !== undefined ? item.location : (photoLocations[item.image || item.src] || b.location || ""),
+      caption: item.caption || item.alt || "",
+    };
+  }).filter((item) => item && Boolean(item.image));
 
   return {
     ...b,
@@ -452,10 +479,42 @@ export const mapFrontendToBackend = (f) => {
   return mapped;
 };
 
+let _memoryProjectCache = null;
+let _activeListPromise = null;
+
 export const projectService = {
+  /**
+   * Synchronous cached retrieval for instant initial render.
+   * Returns in-memory cache if available, or localStorage published projects,
+   * or defaultProjects (strictly filtered to published projects for public visitors).
+   */
+  getCached({ includeDrafts = false, status = "all" } = {}) {
+    let list = _memoryProjectCache;
+    if (!list || !list.length) {
+      const stored = storage.read(KEYS.projects, null);
+      if (Array.isArray(stored) && stored.length > 0) {
+        list = stored.map(mapBackendToFrontend);
+      }
+    }
+    if (!list || !list.length) {
+      list = local.all().map(mapBackendToFrontend);
+    }
+    if (status && status !== "all") {
+      return list.filter((p) => p.status === status);
+    }
+    return includeDrafts ? list : list.filter((p) => p.status === "published");
+  },
+
   async list({ includeDrafts = false, status = "all" } = {}) {
+    // If requesting public published projects and an in-flight request is already running, reuse it
+    if (!includeDrafts && _activeListPromise) {
+      const all = await _activeListPromise;
+      if (status && status !== "all") return all.filter((p) => p.status === status);
+      return all.filter((p) => p.status === "published");
+    }
+
     if (API_CONFIG.USE_API) {
-      try {
+      const fetchPromise = (async () => {
         let endpoint = "/projects";
         if (includeDrafts) {
           endpoint = "/projects/admin/all";
@@ -471,19 +530,42 @@ export const projectService = {
 
         const res = await apiRequest(endpoint);
         const rawList = Array.isArray(res) ? res : (res && res.data ? res.data : []);
-        return rawList.map(mapBackendToFrontend);
+        const mappedList = rawList.map(mapBackendToFrontend);
+
+        // Update memory cache and persist to localStorage on success
+        if (!includeDrafts) {
+          _memoryProjectCache = mappedList;
+          try {
+            storage.write(KEYS.projects, mappedList);
+          } catch {
+            // Safe fallback if localStorage quota exceeded
+          }
+        }
+
+        return mappedList;
+      })();
+
+      if (!includeDrafts) {
+        _activeListPromise = fetchPromise.finally(() => {
+          _activeListPromise = null;
+        });
+      }
+
+      try {
+        const result = await fetchPromise;
+        if (status && status !== "all") {
+          return result.filter((p) => p.status === status);
+        }
+        return includeDrafts ? result : result.filter((p) => p.status === "published");
       } catch (err) {
         if (includeDrafts) {
           throw err;
         }
-        console.warn("API project listing failed, falling back to local storage:", err.message);
+        console.warn("API project listing failed, falling back to cached projects:", err.message);
       }
     }
-    const all = local.all();
-    if (status && status !== "all") {
-      return all.filter((p) => p.status === status);
-    }
-    return includeDrafts ? all : all.filter((p) => p.status === "published");
+
+    return this.getCached({ includeDrafts, status });
   },
 
   async getBySlug(slug, { includeDrafts = false } = {}) {

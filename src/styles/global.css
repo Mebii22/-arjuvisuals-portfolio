@@ -2472,19 +2472,24 @@ html.has-camera-cursor select { cursor: text !important; }
 .about-b-photo .photo-slab {
   left: 0;
   right: auto;
-  width: 70%;
-  height: 78%;
+  width: 72%;
+  height: 80%;
   top: 10%;
-  border-radius: 1.4rem;
+  border-radius: 1.6rem;
 }
 .about-b-photo img {
   position: relative;
-  width: 78%;
+  width: 80%;
   margin-left: auto;
   aspect-ratio: 4/5;
   object-fit: cover;
-  filter: grayscale(0.3);
+  object-position: 50% 18%;
+  border-radius: 1.6rem;
+  box-shadow: 0 18px 40px -12px rgba(39, 7, 7, 0.24);
+  filter: grayscale(0.25) contrast(1.02);
   z-index: 1;
+  display: block;
+  transition: transform 0.6s var(--ease), filter 0.6s var(--ease);
 }
 
 .page-b {
@@ -2968,9 +2973,10 @@ html.has-camera-cursor select { cursor: text !important; }
 /* Homepage: Layered Portrait Composition (Reference 2) */
 .home-portrait-composition {
   position: relative;
-  min-height: 520px;
+  min-height: 500px;
   width: 100%;
-  max-width: 500px;
+  max-width: 490px;
+  aspect-ratio: 5 / 6;
   margin-left: auto;
   display: flex;
   flex-direction: column;
@@ -2990,7 +2996,7 @@ html.has-camera-cursor select { cursor: text !important; }
 
 .composition-shape-wrap {
   position: absolute;
-  inset: -4% -4% 6% -4%;
+  inset: -2% -4% 0% -4%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3074,12 +3080,14 @@ html.has-camera-cursor select { cursor: text !important; }
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 480px;
+  min-height: 460px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 2;
   margin-bottom: 0 !important;
+  padding-bottom: clamp(0.75rem, 2vw, 1.4rem);
+  box-sizing: border-box;
 }
 
 .composition-portrait-wrap.photo-ring {
@@ -3092,8 +3100,8 @@ html.has-camera-cursor select { cursor: text !important; }
 
 .portrait-cutout-img {
   width: auto;
-  max-width: 92%;
-  max-height: 530px;
+  max-width: 86%;
+  max-height: 94%;
   height: auto;
   object-fit: contain;
   object-position: bottom center;
@@ -3103,6 +3111,29 @@ html.has-camera-cursor select { cursor: text !important; }
   user-select: none;
   -webkit-user-drag: none;
   display: block;
+}
+
+/* Dynamic compatibility: when an opaque photograph is uploaded instead of a cutout */
+.composition-portrait-wrap.is-photo-portrait {
+  width: clamp(260px, 78%, 380px);
+  aspect-ratio: 4 / 5;
+  border-radius: clamp(1.8rem, 3.5vw, 2.6rem);
+  overflow: hidden;
+  box-shadow: 0 22px 48px -14px rgba(39, 7, 7, 0.32);
+  margin-bottom: clamp(1rem, 2.5vw, 1.8rem);
+  padding-bottom: 0;
+  align-items: center;
+  background: rgba(102, 8, 16, 0.08);
+}
+
+.composition-portrait-wrap.is-photo-portrait .portrait-cutout-img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border-radius: clamp(1.8rem, 3.5vw, 2.6rem) !important;
 }
 
 /* Mouse-over black-and-white effect on transparent photographer cutout */
@@ -3164,8 +3195,9 @@ html.has-camera-cursor select { cursor: text !important; }
 .about-editorial-collage {
   position: relative;
   width: 100%;
-  max-width: 540px;
+  max-width: 520px;
   min-height: 520px;
+  aspect-ratio: 5 / 6;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -3174,7 +3206,7 @@ html.has-camera-cursor select { cursor: text !important; }
 
 .collage-shape-bg {
   position: absolute;
-  inset: -6% -6% -6% -6%;
+  inset: -6% -5% -5% -5%;
   z-index: 1;
   pointer-events: none;
   display: flex;
@@ -3238,25 +3270,57 @@ html.has-camera-cursor select { cursor: text !important; }
 .collage-main-portrait-wrap {
   position: relative;
   z-index: 3;
-  width: 76%;
-  max-height: 490px;
+  width: clamp(260px, 72%, 360px);
+  max-height: 480px;
+  aspect-ratio: 4 / 5;
+  border-radius: clamp(1.8rem, 3.5vw, 2.5rem);
+  overflow: hidden;
+  box-shadow: 0 22px 48px -14px rgba(39, 7, 7, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
+  background: rgba(102, 8, 16, 0.08);
+  transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease);
 }
 
 .collage-main-portrait-img {
   width: 100%;
-  max-height: 490px;
-  object-fit: contain;
-  object-position: bottom center;
+  height: 100%;
+  max-height: 480px;
+  object-fit: cover;
+  object-position: 50% 16%;
   filter: contrast(1.04);
   transition: transform 0.6s var(--ease);
   display: block;
 }
 
+.about-editorial-collage:hover .collage-main-portrait-wrap {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 56px -16px rgba(39, 7, 7, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+}
+
 .about-editorial-collage:hover .collage-main-portrait-img {
-  transform: scale(1.02);
+  transform: scale(1.03);
+}
+
+/* Dynamic compatibility: Transparent cutout on About page */
+.collage-main-portrait-wrap.is-cutout-portrait {
+  border-radius: 0;
+  overflow: visible;
+  box-shadow: none;
+  background: transparent;
+  aspect-ratio: auto;
+  align-items: flex-end;
+  padding-bottom: clamp(0.5rem, 1.5vw, 1.2rem);
+}
+
+.collage-main-portrait-wrap.is-cutout-portrait .collage-main-portrait-img {
+  width: auto;
+  max-width: 88%;
+  max-height: 480px;
+  height: auto;
+  object-fit: contain;
+  object-position: bottom center;
 }
 
 .collage-lens-reticle {
@@ -3534,7 +3598,12 @@ html.has-camera-cursor select { cursor: text !important; }
   }
   .home-portrait-composition {
     max-width: 440px;
+    min-height: 460px;
     margin: 0 auto;
+  }
+  .about-editorial-collage {
+    max-width: 460px;
+    min-height: 460px;
   }
 }
 
@@ -3543,15 +3612,24 @@ html.has-camera-cursor select { cursor: text !important; }
     padding-top: calc(var(--nav-h) + 1.5rem);
   }
   .home-portrait-composition {
-    min-height: 420px;
-    max-width: 340px;
+    min-height: 380px;
+    max-width: 320px;
+  }
+  .composition-portrait-wrap {
+    min-height: 350px;
+    padding-bottom: 0.6rem;
   }
   .portrait-cutout-img {
-    max-height: 400px;
+    max-height: 350px;
+    max-width: 86%;
   }
   .about-editorial-collage {
-    min-height: 420px;
-    max-width: 360px;
+    min-height: 380px;
+    max-width: 320px;
+  }
+  .collage-main-portrait-wrap {
+    width: clamp(230px, 78%, 280px);
+    border-radius: 1.4rem;
   }
   .collage-secondary-card {
     width: 52%;
@@ -3562,6 +3640,35 @@ html.has-camera-cursor select { cursor: text !important; }
   }
   .editorial-heading {
     font-size: 2.3rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .home-portrait-composition {
+    min-height: 330px;
+    max-width: 280px;
+  }
+  .composition-portrait-wrap {
+    min-height: 300px;
+    padding-bottom: 0.4rem;
+  }
+  .portrait-cutout-img {
+    max-height: 300px;
+  }
+  .about-editorial-collage {
+    min-height: 330px;
+    max-width: 280px;
+  }
+  .collage-main-portrait-wrap {
+    width: 230px;
+  }
+  .doodle-arrow-sketch {
+    width: 54px;
+    height: 54px;
+  }
+  .doodle-lens-circles {
+    width: 60px;
+    height: 60px;
   }
 }
 
